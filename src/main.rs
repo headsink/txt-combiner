@@ -2,6 +2,7 @@ use std::fs::{File, read_to_string};
 use std::io::{self, BufWriter, Write};
 use std::path::PathBuf;
 use clap::Parser;
+use indicatif::{ProgressBar, ProgressStyle};
 use walkdir::WalkDir;
 
 /// A CLI program to recursively search for .txt and .md files and combine them.
@@ -30,57 +31,53 @@ fn main() {
 
 fn run() -> io::Result<()> {
     let args = Args::parse();
-    
-    // Create the output file and wrap it in a BufWriter for efficient writing.
-    let output_file = File::create(&args.output)?;
-    let mut writer = BufWriter::new(output_file);
 
-    let mut files_combined = 0;
-
+    let mut files_to_process = Vec::new();
     for directory in &args.directories {
         if !directory.is_dir() {
-            // Print to stderr and continue, as this is a non-fatal warning.
             eprintln!("Warning: '{}' is not a valid directory. Skipping.", directory.display());
             continue;
         }
 
         let walker = WalkDir::new(directory).into_iter();
-
         for entry in walker.filter_map(Result::ok) {
             let path = entry.path();
-            if !path.is_file() {
-                continue;
-            }
-
-            // Check if the file has a .txt or .md extension.
-            if let Some(extension) = path.extension().and_then(|s| s.to_str()) {
-                if extension == "txt" || extension == "md" {
-                    // If headers are enabled, write the file path header to the buffer.
-                    if args.headers {
-                        writeln!(writer, "--- a/{} ---", path.display())?;
+            if path.is_file() {
+                if let Some(extension) = path.extension().and_then(|s| s.to_str()) {
+                    if extension == "txt" || extension == "md" {
+                        files_to_process.push(path.to_path_buf());
                     }
-                    
-                    // Read the file's content.
-                    let content = read_to_string(path)?;
-
-                    // Write the content to the buffer.
-                    writer.write_all(content.as_bytes())?;
-                    println!("Writing the file {}", path.display());
-                    
-                    // Ensure there's a newline after the file's content for clean separation.
-                    if !content.ends_with('\n') {
-                        writer.write_all(b"\n")?;
-                    }
-
-                    files_combined += 1;
                 }
             }
         }
     }
 
-    // The BufWriter will be automatically flushed when `writer` goes out of scope here.
-    // An explicit flush() could be called if we needed to ensure writes happened before this point.
-    // writer.flush()?;
+    let bar = ProgressBar::new(files_to_process.len() as u64);
+    bar.set_style(ProgressStyle::default_bar()
+        .template("{spinner:.green} [{elapsed_precise}] [{bar:40.cyan/blue}] {pos}/{len} ({percent}%) {msg}")
+        .unwrap()
+        .progress_chars("#>-"));
+
+    let output_file = File::create(&args.output)?;
+    let mut writer = BufWriter::new(output_file);
+    let mut files_combined = 0;
+
+    for path in files_to_process {
+        bar.set_message(format!("Processing {}", path.display()));
+        if args.headers {
+            writeln!(writer, "--- a/{} ---", path.display())?;
+        }
+
+        let content = read_to_string(&path)?;
+        writer.write_all(content.as_bytes())?;
+        if !content.ends_with('\n') {
+            writer.write_all(b"\n")?;
+        }
+        files_combined += 1;
+        bar.inc(1);
+    }
+
+    bar.finish_with_message("Done");
 
     println!("Successfully combined {} files into {}.", files_combined, args.output.display());
 
