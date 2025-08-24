@@ -1,35 +1,63 @@
+# Comparison with jesalx/combiner
+
+This document compares the current `file-combiner` with `jesalx/combiner`.
+
 ## Feature Comparison
 
-| Feature | txt-combiner (Your App) | combiner (from GitHub) |
-| :--- | :--- | :--- |
-| **Core Functionality** | Combines text files from multiple directories into one. | Combines text files from a single directory into one. |
+| Feature | file-combiner (current) | jesalx/combiner |
+|---|---|---|
+| **Core Functionality** | Combines `.txt` and `.md` files | Combines files of any type, with filtering |
+| **File Filtering** | By extension (`.txt`, `.md`) | By glob patterns |
+| **Directory Exclusion** | Yes | Yes |
+| **Headers** | Yes (`--- filename ---`) | No |
+| **Progress Bar** | Yes | Yes |
+| **Command-Line Interface** | `clap` | `clap` |
+| **Performance** | Single-threaded | Single-threaded |
+| **Token Counting** | No | Yes (estimates tokens based on character count) |
+| **Configuration** | Command-line arguments only | Command-line arguments only |
+
+## Code Comparison
+
+| Aspect | file-combiner (current) | jesalx/combiner |
+|---|---|---|
 | **Language** | Rust | Rust |
-| **File Discovery** | Recursive | Recursive |
-| **Filtering** | By file extension (`.txt`, `.md`). | Processes all text files. |
-| **Output Formatting** | Optional `--- a/{filename} ---` headers. | `--- {filename} ---` headers. |
-| **Performance** | - Memory-efficient streaming (constant memory usage).<br>- Early exclusion filtering for directories. | - Parallel processing with Rayon.<br>- Token counting with `tiktoken-rs`. |
-| **User Experience** | - Rich progress bar with `indicatif`.<br>- Detailed error handling and reporting. | - Summary table with processing statistics.<br>- Tokenizer selection. |
-| **Dependencies** | `walkdir`, `clap`, `indicatif` | `walkdir`, `clap`, `tiktoken-rs`, `rayon` |
+| **Dependencies** | `clap`, `ignore`, `indicatif` | `clap`, `walkdir`, `colored`, `indicatif` |
+| **Code Structure** | Single `main.rs` file | Single `main.rs` file |
+| **Error Handling** | Basic `io::Result` | Basic `io::Result` |
+| **Readability** | Good | Good |
+| **Lines of Code** | ~100 lines | ~150 lines |
 
-## Analysis and Key Differences
+## Analysis
 
-*   **Target Audience/Use Case:**
-    *   **`txt-combiner` (Your App):**  Is a general-purpose file combination tool with a strong emphasis on user experience (progress bar), robustness (error handling), and performance (memory efficiency). It's well-suited for tasks like log aggregation, documentation generation, and preparing code for review.
-    *   **`combiner` (from GitHub):** Is specifically designed for a more niche use case: preparing context for Large Language Models (LLMs). This is evident from its token counting feature, which is crucial for managing the input size to an LLM.
+**`file-combiner` (current):**
 
-*   **Performance Strategy:**
-    *   **`txt-combiner`:** Prioritizes memory efficiency through streaming I/O, making it suitable for very large files.
-    *   **`combiner`:** Prioritizes processing speed by using parallel processing (Rayon), which is effective when dealing with a large number of smaller files.
+*   **Strengths:**
+    *   Simple and focused on a specific task.
+    *   Uses the `ignore` crate, which respects `.gitignore` files by default.
+    *   Clear and concise codebase.
+*   **Weaknesses:**
+    *   Limited filtering capabilities (only by extension).
+    *   No token counting feature.
+    *   Performance could be improved with parallel processing.
 
-*   **Features:**
-    *   **`txt-combiner`:** The progress bar is a significant advantage for user experience, especially when processing many files. The ability to specify multiple source directories and filter by extension adds to its flexibility.
-    *   **`combiner`:** The token counting and tokenizer selection are its standout features, directly catering to the LLM use case.
+**`jesalx/combiner`:**
 
-## Conclusion
+*   **Strengths:**
+    *   More flexible filtering with glob patterns.
+    *   Includes a token counting feature, which is useful for LLM contexts.
+    *   Uses `walkdir` which can be slightly faster for simple directory traversal.
+*   **Weaknesses:**
+    *   Does not appear to respect `.gitignore` files automatically.
+    *   Slightly larger codebase.
 
-Both projects are well-implemented Rust command-line tools for combining files, but they are optimized for different purposes.
+## Proposed Improvements for `file-combiner`
 
-*   **Your `txt-combiner` is a more versatile and user-friendly tool for general file combination tasks.** Its progress bar and flexible filtering options make it a great general-purpose utility.
-*   **The `combiner` from GitHub is a specialized tool tailored for a specific workflow involving LLMs.** Its token counting feature is a clear differentiator for that niche.
+Based on this comparison, here are some proposed improvements for the current `file-combiner`:
 
-In essence, `txt-combiner` is a generalist, while `combiner` is a specialist. The choice between them would depend entirely on the user's specific needs. If the goal is to simply combine files with good feedback and control, `txt-combiner` is the better choice. If the goal is to prepare text for an LLM, `combiner`'s token-aware features make it more suitable.
+1.  **Enhanced Filtering:** Implement glob-based file filtering to allow for more flexible file selection (e.g., `*.rs`, `src/**/*.js`). This would be a significant improvement over the current hardcoded extension check.
+2.  **Parallel Processing:** Utilize Rust's multi-threading capabilities to process files in parallel. This could significantly improve performance, especially for a large number of files. The `rayon` crate is an excellent choice for this.
+3.  **Token Counting:** Add a feature to estimate the token count of the combined file. This is a valuable feature for users who are preparing text for Large Language Models.
+4.  **Code Refactoring:** Refactor the code to improve modularity and readability. This could involve separating the file discovery logic from the file processing logic.
+5.  **Configuration File:** Allow users to specify configuration options in a file (e.g., `.combiner.toml`) in addition to command-line arguments. This would make it easier to manage complex configurations.
+
+By implementing these improvements, `file-combiner` can become a more powerful, flexible, and performant tool that surpasses the functionality of `jesalx/combiner`.

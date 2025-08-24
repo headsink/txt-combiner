@@ -1,1 +1,4 @@
 /target
+/Cargo.lock
+combined_output.md
+combined_output.txt

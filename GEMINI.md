@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-This project is a command-line tool named "combiner" written in Rust. Its purpose is to recursively discover and combine text files (specifically `.txt` and `.md` files) from multiple directories into a single output file. The tool is designed with a focus on performance and reliability, featuring memory-efficient streaming, progress tracking, error handling, and flexible filtering options. The core logic is implemented in `src/main.rs` and it utilizes the `clap` library for command-line argument parsing and `walkdir` for directory traversal.
+This project is a command-line tool named "combiner" written in Rust. Its purpose is to recursively discover and combine text files (specifically `.txt` and `.md` files) from multiple directories into a single output file. The tool is designed with a focus on performance and reliability, featuring memory-efficient streaming, progress tracking, error handling, and flexible filtering options. The core logic is implemented in `src/main.rs` and it utilizes the `clap` library for command-line argument parsing and the `ignore` library for directory traversal.
 
 ## Building and Running
 

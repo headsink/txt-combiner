@@ -1,9 +1,11 @@
 [package]
 name = "txt-combiner"
 version = "0.2.0"
-edition = "2024"
+edition = "2021"
 
 [dependencies]
-walkdir = "2.5.0"
+ignore = "0.4.22"
 clap = { version = "4.5.4", features = ["derive"] }
-indicatif = "0.17.8"
+indicatif = "0.18.0"
+rayon = "1.10.0"
+glob = "0.3.1"

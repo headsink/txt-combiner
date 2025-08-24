@@ -1,11 +1,13 @@
 use std::fs::{File, read_to_string};
 use std::io::{self, BufWriter, Write};
 use std::path::PathBuf;
+use std::time::Instant;
 use clap::Parser;
+use glob::glob;
 use indicatif::{ProgressBar, ProgressStyle};
-use walkdir::WalkDir;
+use rayon::prelude::*;
 
-/// A CLI program to recursively search for .txt and .md files and combine them.
+/// A CLI program to recursively search for files matching glob patterns and combine them.
 #[derive(Parser, Debug)]
 #[command(author, version, about, long_about = None)]
 struct Args {
@@ -20,6 +22,10 @@ struct Args {
     /// Add headers with the filename before the content of each file
     #[arg(long)]
     headers: bool,
+
+    /// Glob patterns to search for
+    #[arg(short, long, default_value = "**/*.{txt,md}")]
+    patterns: String,
 }
 
 fn main() {
@@ -31,36 +37,34 @@ fn main() {
 
 fn run() -> io::Result<()> {
     let args = Args::parse();
+    let start_time = Instant::now();
 
-    let mut files_to_process = Vec::new();
-    for directory in &args.directories {
-        if !directory.is_dir() {
-            eprintln!("Warning: '{}' is not a valid directory. Skipping.", directory.display());
-            continue;
-        }
-
-        let walker = WalkDir::new(directory).into_iter();
-        for entry in walker.filter_map(Result::ok) {
-            let path = entry.path();
-            if path.is_file() {
-                if let Some(extension) = path.extension().and_then(|s| s.to_str()) {
-                    if extension == "txt" || extension == "md" {
-                        files_to_process.push(path.to_path_buf());
-                    }
-                }
-            }
-        }
-    }
+    let files_to_process: Vec<PathBuf> = args
+        .directories
+        .par_iter()
+        .flat_map(|dir| {
+            let pattern = dir.join(&args.patterns);
+            glob(pattern.to_str().unwrap())
+                .unwrap()
+                .filter_map(Result::ok)
+                .collect::<Vec<PathBuf>>()
+        })
+        .collect();
 
     let bar = ProgressBar::new(files_to_process.len() as u64);
-    bar.set_style(ProgressStyle::default_bar()
-        .template("{spinner:.green} [{elapsed_precise}] [{bar:40.cyan/blue}] {pos}/{len} ({percent}%) {msg}")
-        .unwrap()
-        .progress_chars("#>-"));
+    bar.set_style(
+        ProgressStyle::default_bar()
+            .template(
+                "{spinner:.green} [{elapsed_precise}] [{bar:40.cyan/blue}] {pos}/{len} ({percent}%) {msg}"
+            )
+            .unwrap()
+            .progress_chars("#+-"),
+    );
 
     let output_file = File::create(&args.output)?;
     let mut writer = BufWriter::new(output_file);
     let mut files_combined = 0;
+    let mut total_chars = 0;
 
     for path in files_to_process {
         bar.set_message(format!("Processing {}", path.display()));
@@ -69,6 +73,7 @@ fn run() -> io::Result<()> {
         }
 
         let content = read_to_string(&path)?;
+        total_chars += content.len();
         writer.write_all(content.as_bytes())?;
         if !content.ends_with('\n') {
             writer.write_all(b"\n")?;
@@ -77,9 +82,32 @@ fn run() -> io::Result<()> {
         bar.inc(1);
     }
 
-    bar.finish_with_message("Done");
+    bar.finish_with_message("Done\n");
 
-    println!("Successfully combined {} files into {}.", files_combined, args.output.display());
+    println!(
+        "Successfully combined {} files into {}.",
+        files_combined,
+        args.output.display()
+    );
+
+    let duration = start_time.elapsed();
+    println!("Total time taken: {:.2?}", duration);
+
+    if let Ok(metadata) = std::fs::metadata(&args.output) {
+        let file_size = metadata.len();
+        let file_size_kb = file_size as f64 / 1024.0;
+        let file_size_mb = file_size_kb / 1024.0;
+
+        if file_size_mb >= 1.0 {
+            println!("Output file size: {:.2} MB", file_size_mb);
+        } else {
+            println!("Output file size: {:.2} KB", file_size_kb);
+        }
+    } else {
+        eprintln!("Warning: Could not get output file size.");
+    }
+
+    println!("Estimated LLM token size (character count): {}", total_chars);
 
     Ok(())
 }
