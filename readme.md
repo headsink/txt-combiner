@@ -8,6 +8,7 @@ A production-ready command-line tool written in Rust that recursively discovers 
 - **🎯 Flexible Filtering**: Filter files using glob patterns (e.g., `*.{txt,md}`, `src/**/*.rs`).
 - **⚡ Blazing Fast**: Utilizes parallel processing to combine files at high speed.
 - **📁 Directory Exclusion**: Ignore specific directories.
+- **🤖 Accurate Token Counting**: Accurately count tokens using `tiktoken-rs`.
 
 ## Usage
 
@@ -22,6 +23,9 @@ txt-combiner . -o rust_files.txt --patterns "src/**/*.rs"
 
 # Combine files from specific directories with headers
 txt-combiner dir1 dir2 -o combined_with_headers.txt --headers
+
+# Combine files and count tokens using a specific tokenizer
+txt-combiner . -o combined.txt --tokenizer r50k_base
 ```
 
 ### Command-Line Options
@@ -32,4 +36,5 @@ txt-combiner dir1 dir2 -o combined_with_headers.txt --headers
 #### Optional Arguments
 - `-o, --output <FILE>` - Output filename (default: "output.txt")
 - `-p, --patterns <PATTERNS>` - Glob patterns to search for (default: "**/*.{txt,md}")
+- `-t, --tokenizer <TOKENIZER>` - Tokenizer model to use for token counting (default: "p50k_base")
 - `--headers` - Add `--- filename ---` headers before each file's content

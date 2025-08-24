@@ -6,6 +6,7 @@ use clap::Parser;
 use glob::glob;
 use indicatif::{ProgressBar, ProgressStyle};
 use rayon::prelude::*;
+use tiktoken_rs::p50k_base;
 
 /// A CLI program to recursively search for files matching glob patterns and combine them.
 #[derive(Parser, Debug)]
@@ -26,6 +27,10 @@ struct Args {
     /// Glob patterns to search for
     #[arg(short, long, default_value = "**/*.{txt,md}")]
     patterns: String,
+
+    /// Tokenizer model to use for token counting
+    #[arg(short, long, default_value = "p50k_base")]
+    tokenizer: String,
 }
 
 fn main() {
@@ -64,21 +69,24 @@ fn run() -> io::Result<()> {
     let output_file = File::create(&args.output)?;
     let mut writer = BufWriter::new(output_file);
     let mut files_combined = 0;
-    let mut total_chars = 0;
+    let mut total_tokens = 0;
+
+    let bpe = p50k_base().unwrap();
 
     for path in files_to_process {
         bar.set_message(format!("Processing {}", path.display()));
-        if args.headers {
-            writeln!(writer, "--- a/{} ---", path.display())?;
+        if let Ok(content) = read_to_string(&path) {
+            if args.headers {
+                writeln!(writer, "--- a/{}" , path.display())?;
+            }
+            
+            total_tokens += bpe.encode_with_special_tokens(&content).len();
+            writer.write_all(content.as_bytes())?;
+            if !content.ends_with('\n') {
+                writer.write_all(b"\n")?;
+            }
+            files_combined += 1;
         }
-
-        let content = read_to_string(&path)?;
-        total_chars += content.len();
-        writer.write_all(content.as_bytes())?;
-        if !content.ends_with('\n') {
-            writer.write_all(b"\n")?;
-        }
-        files_combined += 1;
         bar.inc(1);
     }
 
@@ -107,7 +115,7 @@ fn run() -> io::Result<()> {
         eprintln!("Warning: Could not get output file size.");
     }
 
-    println!("Estimated LLM token size (character count): {}", total_chars);
+    println!("Total tokens: {}", total_tokens);
 
     Ok(())
 }
