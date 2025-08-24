@@ -1,7 +1,8 @@
 [package]
 name = "txt-combiner"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
+authors = ["headsink <headsink@gmail.com>"]
 
 [dependencies]
 ignore = "0.4.22"
