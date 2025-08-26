@@ -110,7 +110,7 @@ fn run_global(args: GlobalArgs) -> Result<()> {
     Ok(())
 }
 
-"""fn run_folder(args: FolderArgs) -> Result<()> {
+fn run_folder(args: FolderArgs) -> Result<()> {
     let start_time = Instant::now();
     env_logger::init();
 
@@ -148,7 +148,7 @@ fn run_global(args: GlobalArgs) -> Result<()> {
     }
 
     Ok(())
-}""
+}
 
 fn find_files_in_folder(dir: &Path, args: &FolderArgs) -> Result<Vec<PathBuf>> {
     let mut files_to_process = Vec::new();
@@ -164,3 +164,4 @@ fn find_files_in_folder(dir: &Path, args: &FolderArgs) -> Result<Vec<PathBuf>> {
     }
     Ok(files_to_process)
 }
+
