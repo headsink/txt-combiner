@@ -1,5 +1,5 @@
 use clap::Parser;
-use file_combiner::{run, cli::Args};
+use txt_combiner::{run, cli::Args};
 use std::process;
 
 fn main() {

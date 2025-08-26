@@ -1,35 +1,25 @@
 use crate::cli::Args;
 use crate::error::Result;
-use glob::glob;
-use log::warn;
-use rayon::prelude::*;
+use ignore::overrides::OverrideBuilder;
+use ignore::WalkBuilder;
 use std::path::PathBuf;
 
 pub fn find_files(args: &Args) -> Result<Vec<PathBuf>> {
-    let files_to_process: Vec<PathBuf> = args
-        .directories
-        .par_iter()
-        .flat_map(|dir| {
-            let pattern = dir.join(&args.patterns);
-            match glob(pattern.to_str().unwrap()) {
-                Ok(paths) => paths
-                    .filter_map(|p| match p {
-                        Ok(path) => Some(path),
-                        Err(e) => {
-                            warn!("Failed to read path: {}", e);
-                            None
-                        }
-                    })
-                    .collect(),
-                Err(e) => {
-                    warn!("Invalid glob pattern: {}", e);
-                    vec![]
+    let mut files_to_process = Vec::new();
+    for dir in &args.directories {
+        let mut override_builder = OverrideBuilder::new(dir);
+        override_builder.add(&args.patterns).unwrap();
+        for exclusion in &args.exclude {
+            override_builder.add(&format!("!{}", exclusion)).unwrap();
+        }
+        let overrides = override_builder.build().unwrap();
+        for result in WalkBuilder::new(dir).overrides(overrides).build() {
+            if let Ok(entry) = result {
+                if entry.file_type().map_or(false, |ft| ft.is_file()) {
+                    files_to_process.push(entry.path().to_path_buf());
                 }
             }
-        })
-        .filter(|path| {
-            !args.exclude.iter().any(|p| path.to_str().unwrap().contains(p))
-        })
-        .collect();
+        }
+    }
     Ok(files_to_process)
 }

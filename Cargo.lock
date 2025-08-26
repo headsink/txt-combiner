@@ -619,6 +619,7 @@ dependencies = [
  "rayon",
  "thiserror",
  "tiktoken-rs",
+ "walkdir",
 ]
 
 [[package]]
