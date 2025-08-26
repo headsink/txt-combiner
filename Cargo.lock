@@ -253,22 +253,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "file-combiner"
-version = "0.2.1"
-dependencies = [
- "anyhow",
- "clap",
- "env_logger",
- "glob",
- "ignore",
- "indicatif",
- "log",
- "rayon",
- "thiserror",
- "tiktoken-rs",
-]
-
-[[package]]
 name = "glob"
 version = "0.3.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -619,6 +603,22 @@ dependencies = [
  "lazy_static",
  "parking_lot",
  "rustc-hash",
+]
+
+[[package]]
+name = "txt-combiner"
+version = "1.2.1"
+dependencies = [
+ "anyhow",
+ "clap",
+ "env_logger",
+ "glob",
+ "ignore",
+ "indicatif",
+ "log",
+ "rayon",
+ "thiserror",
+ "tiktoken-rs",
 ]
 
 [[package]]

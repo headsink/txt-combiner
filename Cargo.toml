@@ -1,11 +1,11 @@
 [package]
-name = "file-combiner"
-version = "0.2.1"
+name = "txt-combiner"
+version = "1.2.1"
 edition = "2021"
 authors = ["headsink <headsink@gmail.com>"]
 
 [lib]
-name = "file_combiner"
+name = "txt_combiner"
 path = "src/lib.rs"
 
 [dependencies]

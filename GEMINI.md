@@ -16,16 +16,32 @@ Per-Folder Combination: Creating multiple, smaller summary files, one inside eac
 
 ### Key Features
 
-- Dual-Mode Operation: Uses global and folder subcommands to switch between functionalities.
-- High-Performance Discovery:
-		- The global mode uses the ignore crate for fast, parallel file discovery that respects .gitignore rules.
-		- The folder mode uses the walkdir crate for efficient directory traversal.
-- Flexible Filtering: Users can filter files by extension in both modes. The global mode also supports custom ignore files.
-- Memory-Efficient: All file combination is done using buffered streaming to handle large files without high memory consumption.
-- Modular & Maintainable Codebase: The logic for each subcommand is separated into its own module, and shared functionality is placed in a utils module.
-- User-Friendly Interface: The CLI is built with clap, providing clear help messages, argument parsing, and validation.
-- Accurate Token Counting: Accurately count tokens using `tiktoken-rs`.
-- Directory Exclusion: Ignore specific directories.
+- **Modular Architecture:** The project is organized into separate modules (`cli`, `error`, `file_processing`, `output`) with a central `lib.rs` file, making the codebase clean, maintainable, and testable.
+- **Enhanced CLI:** The command-line interface is more powerful with new options:
+      - `--exclude`: To skip specified directories.
+      - `--license`: To prepend a license to the output.
+      - `--silent`: For quiet operation, ideal for scripting.
+- **Robust Error Handling:** The application uses a custom error type (`AppError`) and avoids using `unwrap()`, making it more resilient to errors.
+- **Logging:** The application now uses the `log` crate for logging, providing better diagnostics for debugging.
+- **High-Performance Discovery:**
+      - The global mode uses the ignore crate for fast, parallel file discovery that respects .gitignore rules.
+      - The folder mode uses the walkdir crate for efficient directory traversal.
+- **Flexible Filtering:** Users can filter files by extension in both modes. The global mode also supports custom ignore files.
+- **Memory-Efficient:** All file combination is done using buffered streaming to handle large files without high memory consumption.
+- **User-Friendly Interface:** The CLI is built with clap, providing clear help messages, argument parsing, and validation.
+- **Accurate Token Counting:** Accurately count tokens using `tiktoken-rs`.
+- **Directory Exclusion:** Ignore specific directories.
+
+### Project Structure
+
+The project is structured as follows:
+
+- **`src/main.rs`:** The entry point of the application. It parses command-line arguments and calls the `run` function in `lib.rs`.
+- **`src/lib.rs`:** The core logic of the application. It contains the `run` function and defines the modules.
+- **`src/cli.rs`:** Defines the command-line interface using `clap`.
+- **`src/error.rs`:** Defines the custom error type for the application.
+- **`src/file_processing.rs`:** Contains the logic for finding and reading files.
+- **`src/output.rs`:** Contains the logic for writing the output file.
 
 ## The Recommended Standard: Semantic Versioning (SemVer)
 

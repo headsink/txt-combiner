@@ -8,7 +8,7 @@ use crate::error::{AppError, Result};
 use crate::file_processing::find_files;
 use crate::output::write_output;
 use indicatif::{ProgressBar, ProgressStyle};
-use log::{info, warn};
+use log::warn;
 use std::fs::read_to_string;
 use std::time::Instant;
 use tiktoken_rs::p50k_base;
