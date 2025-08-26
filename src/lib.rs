@@ -3,17 +3,28 @@ pub mod error;
 pub mod file_processing;
 pub mod output;
 
-use crate::cli::Args;
+use crate::cli::{Args, Commands, FolderArgs, GlobalArgs};
 use crate::error::{AppError, Result};
 use crate::file_processing::find_files;
-use crate::output::write_output;
+use crate::output::{write_output_folder, write_output_global};
 use indicatif::{ProgressBar, ProgressStyle};
-use log::warn;
+use log::{info, warn};
+use std::collections::HashMap;
 use std::fs::read_to_string;
+use std::path::{Path, PathBuf};
 use std::time::Instant;
 use tiktoken_rs::p50k_base;
+use ignore::WalkBuilder;
+use ignore::overrides::OverrideBuilder;
 
 pub fn run(args: Args) -> Result<()> {
+    match args.command {
+        Commands::Global(global_args) => run_global(global_args),
+        Commands::Folder(folder_args) => run_folder(folder_args),
+    }
+}
+
+fn run_global(args: GlobalArgs) -> Result<()> {
     let start_time = Instant::now();
     env_logger::init();
 
@@ -69,7 +80,7 @@ pub fn run(args: Args) -> Result<()> {
         bar.finish_with_message("Done\n");
     }
 
-    write_output(&args.output, &combined_content, &args)?;
+    write_output_global(&args.output, &combined_content, &args)?;
 
     if !args.silent {
         println!(
@@ -91,10 +102,65 @@ pub fn run(args: Args) -> Result<()> {
                 println!("Output file size: {:.2} KB", file_size_kb);
             }
         } else {
-            eprintln!("Warning: Could not get output file size.");
+            eprintln!("Warning: Could not get output file. I will try to continue.");
         }
         println!("Total tokens: {}", total_tokens);
     }
 
     Ok(())
+}
+
+"""fn run_folder(args: FolderArgs) -> Result<()> {
+    let start_time = Instant::now();
+    env_logger::init();
+
+    let base_dir = &args.directory;
+
+    let files_to_process = find_files_in_folder(base_dir, &args)?;
+
+    let mut files_by_folder: HashMap<PathBuf, Vec<PathBuf>> = HashMap::new();
+    for file in files_to_process {
+        if let Some(parent) = file.parent() {
+            files_by_folder
+                .entry(parent.to_path_buf())
+                .or_default()
+                .push(file);
+        }
+    }
+
+    for (folder, files) in files_by_folder {
+        let folder_name = folder
+            .file_name()
+            .unwrap_or_default()
+            .to_str()
+            .unwrap_or_default();
+        let output_filename = format!("{}_{}.md", args.prefix.trim_end_matches(".md"), folder_name);
+        let output_path = folder.join(&output_filename);
+        write_output_folder(&files, &output_path, &args)?;
+        if !args.silent {
+            info!("Combined {} files into {}", files.len(), output_path.display());
+        }
+    }
+
+    if !args.silent {
+        let duration = start_time.elapsed();
+        println!("Total time taken: {:.2?}", duration);
+    }
+
+    Ok(())
+}""
+
+fn find_files_in_folder(dir: &Path, args: &FolderArgs) -> Result<Vec<PathBuf>> {
+    let mut files_to_process = Vec::new();
+    let mut override_builder = OverrideBuilder::new(dir);
+    override_builder.add(&args.patterns)?;
+    let overrides = override_builder.build()?;
+    for result in WalkBuilder::new(dir).overrides(overrides).build() {
+        if let Ok(entry) = result {
+            if entry.file_type().map_or(false, |ft| ft.is_file()) {
+                files_to_process.push(entry.path().to_path_buf());
+            }
+        }
+    }
+    Ok(files_to_process)
 }

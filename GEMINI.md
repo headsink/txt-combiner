@@ -12,7 +12,7 @@ This project is a command-line tool named "txt-combiner" written in Rust. Its pu
 
 The project solves the common problem of aggregating scattered text files. It provides a single, robust tool that can handle two separate user workflows:
 Global Combination: Creating one single, large output file from all relevant files in a directory tree. This is useful for creating code review files or large text corpuses.
-Per-Folder Combination: Creating multiple, smaller summary files, one inside each subfolder. This is useful for summarizing content on a per-chapter or per-module basis.
+Per-Folder Combination: Creating multiple, smaller summary files, one inside each subfolder, with filenames based on a prefix and the folder name (e.g., `summary_chapter1.md`).
 
 ### Key Features
 

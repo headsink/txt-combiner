@@ -8,6 +8,8 @@ pub enum AppError {
     Glob(#[from] glob::PatternError),
     #[error("Glob error: {0}")]
     GlobError(#[from] glob::GlobError),
+    #[error("Ignore error: {0}")]
+    Ignore(#[from] ignore::Error),
     #[error("Failed to get tokenizer")]
     Tokenizer,
 }

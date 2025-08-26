@@ -1,0 +1,319 @@
+# Comparison of txt-combiner Versions
+
+## Introduction
+
+This report compares the previous version of the `txt-combiner` tool with the current, refactored version. The new version includes significant improvements to the codebase, new features, and a more robust design.
+
+## Feature Comparison
+
+| Feature | Previous Version | Current Version |
+| --- | --- | --- |
+| **Code Structure** | Monolithic (`main.rs`) | Modular (`lib.rs` with modules) |
+| **Error Handling** | Basic (`unwrap()`) | Robust (custom error type) |
+| **Logging** | None | Yes (`log` crate) |
+| **Directory Exclusion** | No | Yes (`--exclude` flag) |
+| **License Header** | No | Yes (`--license` flag) |
+| **Silent Mode** | No | Yes (`--silent` flag) |
+
+## Code Structure Comparison
+
+### Previous Version
+
+The previous version of the project had all of its logic in a single `main.rs` file. This made the code difficult to read, maintain, and test.
+
+```
+src/
+└── main.rs
+```
+
+### Current Version
+
+The current version of the project has a modular structure. The core logic has been moved to a `lib.rs` file, and the project is divided into several modules:
+
+- `cli`: Defines the command-line interface.
+- `error`: Defines the custom error type.
+- `file_processing`: Handles finding and reading files.
+- `output`: Handles writing the output file.
+
+This new structure makes the code more organized, reusable, and easier to test.
+
+```
+src/
+├── main.rs
+├── lib.rs
+├── cli.rs
+├── error.rs
+├── file_processing.rs
+└── output.rs
+```
+
+## Error Handling Comparison
+
+### Previous Version
+
+The previous version used `unwrap()` to handle errors. This can cause the program to panic if an error occurs.
+
+### Current Version
+
+The current version uses a custom error type (`AppError`) and the `Result` type to handle errors gracefully. This makes the application more robust and prevents it from crashing unexpectedly.
+
+## CLI Comparison
+
+### Previous Version
+
+The previous version had a limited set of command-line options.
+
+```
+USAGE:
+    txt-combiner [OPTIONS] <DIRECTORIES>...
+
+ARGS:
+    <DIRECTORIES>...    Directories to search for files
+
+OPTIONS:
+    -h, --headers                  Add headers with the filename before the content of each file
+        --help                     Print help information
+    -o, --output <FILE>            Output filename [default: output.txt]
+    -p, --patterns <PATTERNS>      Glob patterns to search for [default: "**/*.{txt,md}"]
+    -t, --tokenizer <TOKENIZER>    Tokenizer model to use for token counting [default: p50k_base]
+    -V, --version                  Print version information
+```
+
+### Current Version
+
+The current version has an enhanced CLI with new options for excluding directories, adding a license header, and suppressing output.
+
+```
+USAGE:
+    txt-combiner [OPTIONS] <DIRECTORIES>...
+
+ARGS:
+    <DIRECTORIES>...    Directories to search for files
+
+OPTIONS:
+    -h, --headers                  Add headers with the filename before the content of each file
+        --help                     Print help information
+    -o, --output <FILE>            Output filename [default: output.txt]
+    -p, --patterns <PATTERNS>      Glob patterns to search for [default: "**/*.{txt,md}"]
+    -t, --tokenizer <TOKENIZER>    Tokenizer model to use for token counting [default: p50k_base]
+    -V, --version                  Print version information
+    -e, --exclude <EXCLUDE>...     Directories to exclude
+    -l, --license <LICENSE>        Add a license header to the output file
+    -s, --silent                   Suppress the progress bar and other output
+```
+# GEMINI Project Analysis: txt-combiner
+
+## Your Role
+
+You are an expert Rust developer specializing in building robust, user-friendly, and production-ready command-line interface (CLI) applications.
+
+## Project Overview
+
+This project is a command-line tool named "txt-combiner" written in Rust. Its purpose is to recursively discover and combine text files (specifically `.txt` and `.md` files) from multiple directories into a single output file. The tool is designed a dual-mode architecture, allowing it to perform two distinct types of combination operations, selected via subcommands with a focus on performance and reliability, featuring memory-efficient streaming, progress tracking, error handling, and flexible filtering options. The core logic is implemented in `src/main.rs` and it utilizes the `clap` library for command-line argument parsing and the `ignore` library for directory traversal.
+
+### Core Objective
+
+The project solves the common problem of aggregating scattered text files. It provides a single, robust tool that can handle two separate user workflows:
+Global Combination: Creating one single, large output file from all relevant files in a directory tree. This is useful for creating code review files or large text corpuses.
+Per-Folder Combination: Creating multiple, smaller summary files, one inside each subfolder. This is useful for summarizing content on a per-chapter or per-module basis.
+
+### Key Features
+
+- **Modular Architecture:** The project is organized into separate modules (`cli`, `error`, `file_processing`, `output`) with a central `lib.rs` file, making the codebase clean, maintainable, and testable.
+- **Enhanced CLI:** The command-line interface is more powerful with new options:
+      - `--exclude`: To skip specified directories.
+      - `--license`: To prepend a license to the output.
+      - `--silent`: For quiet operation, ideal for scripting.
+- **Robust Error Handling:** The application uses a custom error type (`AppError`) and avoids using `unwrap()`, making it more resilient to errors.
+- **Logging:** The application now uses the `log` crate for logging, providing better diagnostics for debugging.
+- **High-Performance Discovery:**
+      - The global mode uses the ignore crate for fast, parallel file discovery that respects .gitignore rules.
+      - The folder mode uses the walkdir crate for efficient directory traversal.
+- **Flexible Filtering:** Users can filter files by extension in both modes. The global mode also supports custom ignore files.
+- **Memory-Efficient:** All file combination is done using buffered streaming to handle large files without high memory consumption.
+- **User-Friendly Interface:** The CLI is built with clap, providing clear help messages, argument parsing, and validation.
+- **Accurate Token Counting:** Accurately count tokens using `tiktoken-rs`.
+- **Directory Exclusion:** Ignore specific directories.
+
+### Project Structure
+
+The project is structured as follows:
+
+- **`src/main.rs`:** The entry point of the application. It parses command-line arguments and calls the `run` function in `lib.rs`.
+- **`src/lib.rs`:** The core logic of the application. It contains the `run` function and defines the modules.
+- **`src/cli.rs`:** Defines the command-line interface using `clap`.
+- **`src/error.rs`:** Defines the custom error type for the application.
+- **`src/file_processing.rs`:** Contains the logic for finding and reading files.
+- **`src/output.rs`:** Contains the logic for writing the output file.
+
+## The Recommended Standard: Semantic Versioning (SemVer)
+
+The version number is expressed in a MAJOR.MINOR.PATCH format (e.g., 1.2.5).
+MAJOR (e.g., 1.0.0 -> 2.0.0): Incremented for incompatible API changes. For a CLI, the "API" is the command-line interface itself—the flags, arguments, and output.
+MINOR (e.g., 1.1.0 -> 1.2.0): Incremented for new functionality added in a backward-compatible way.
+PATCH (e.g., 1.1.0 -> 1.1.1): Incremented for backward-compatible bug fixes.
+
+## Cargo.toml Metadata
+
+MUST have these fields:
+name: The name of your crate (txt-combiner).
+version: The version number (e.g., 1.0.0). Follow Semantic Versioning(SemVer).
+authors: "headsink <headsink@gmail.com>"
+description: A short, compelling sentence describing what your crate does.
+license: A valid SPDX license identifier. For the MIT license, you should use "MIT". You must also have a LICENSE file in your repository.
+
+## Building and Running
+
+### Build
+
+To build the project, use the following command:
+
+```bash
+cargo build --release
+```
+
+### Run
+
+To run the project, you can use `cargo run` with the desired arguments.
+
+### Testing
+
+The project includes a test suite that can be run with:
+
+```bash
+cargo test
+```
+
+## Development Conventions
+
+The project follows standard Rust conventions. The code is formatted with `cargo fmt` and linted with `cargo clippy`. The `readme.md` file provides extensive documentation on the tool's features, usage, and technical implementation. Contributions are welcomed and the `readme.md` outlines the process for submitting pull requests.
+# Product Requirements Document: txt-combiner
+
+**Author:** Gemini
+
+**Date:** 2025-08-24
+
+**Version:** 1.0
+
+## 1. Overview
+
+txt-combiner is a command-line interface (CLI) tool designed for developers and content creators to efficiently combine multiple text files from various directories into a single, consolidated file. It provides flexible filtering options using glob patterns, parallel processing for speed, and token counting for analysis, especially useful for preparing context for Large Language Models (LLMs).
+
+## 2. Goals and Objectives
+
+*   **Primary Goal:** To provide a fast, reliable, and easy-to-use tool for combining text-based files.
+*   **Secondary Goal:** To offer valuable metadata, such as token counts, to aid in content analysis and preparation for LLMs.
+*   **Target Audience:** Software developers, data scientists, content creators, and anyone working with large collections of text files.
+
+## 3. Features
+
+### 3.1. Core Functionality
+
+*   **File Combination:** Recursively search one or more directories and combine the content of discovered files into a single output file.
+*   **Glob-based Filtering:** Allow users to specify which files to include using glob patterns (e.g., `*.rs`, `docs/**/*.md`).
+*   **Parallel Processing:** Utilize multi-threading to process files in parallel, significantly improving performance for large numbers of files.
+
+### 3.2. Output and Formatting
+
+*   **Custom Output File:** Users can specify the name and path of the output file.
+*   **File Headers:** Optionally, add a header to the beginning of each file's content in the combined output, indicating the original file path.
+
+### 3.3. Token Counting
+
+*   **Accurate Tokenization:** Use the `tiktoken-rs` library to provide an accurate count of the total tokens in the combined text.
+*   **Configurable Tokenizer:** Allow users to select the tokenizer model to be used for counting.
+
+### 3.4. User Experience
+
+*   **Progress Bar:** Display a progress bar to show the status of the file combination process.
+*   **Performance Statistics:** After completion, display statistics including:
+    *   Total time taken.
+    *   The size of the output file.
+    *   The total number of tokens.
+
+## 4. Command-Line Interface (CLI) Specification
+
+```
+USAGE:
+    txt-combiner [OPTIONS] <DIRECTORIES>...
+
+ARGS:
+    <DIRECTORIES>...    Directories to search for files
+
+OPTIONS:
+    -h, --help                     Print help information
+    -H, --headers                  Add headers with the filename before the content of each file
+    -o, --output <OUTPUT>          Output filename [default: output.txt]
+    -p, --patterns <PATTERNS>      Glob patterns to search for [default: **/*.{txt,md}]
+    -t, --tokenizer <TOKENIZER>    Tokenizer model to use for token counting [default: p50k_base]
+    -V, --version                  Print version information
+```
+
+## 5. Technical Requirements
+
+*   **Language:** Rust
+*   **Dependencies:**
+    *   `clap` (for CLI argument parsing)
+    *   `glob` (for glob pattern matching)
+    *   `indicatif` (for progress bars)
+    *   `rayon` (for parallel processing)
+    *   `tiktoken-rs` (for token counting)
+
+## 6. Future Enhancements (Out of Scope for v1.0)
+
+*   **Configuration File:** Allow users to define default settings in a configuration file (e.g., `.combiner.toml`).
+*   **Additional Output Formats:** Support for other output formats like JSON or XML, including metadata for each file.
+*   **Content Transformation:** Add options to perform simple transformations on the file content, such as find-and-replace.
+*   **Dry Run Mode:** A mode to show which files would be combined without actually performing the operation.
+
+## 7. Sample Output
+
+Here is a sample of what the output looks like when combining two files (`sample1.md` and `sample2.md`) with headers enabled:
+
+```shell
+target\release\txt-combiner.exe . -o sample_output.md --patterns "**/*.md" --headers
+ Successfully combined 5 files into sample_output.md
+ Total time taken: 166.69ms
+ Output file size: 0.00KB
+ Total tokens: 1845
+```
+# 🔗 Txt-Combiner - The Perfect File Combination Tool
+
+A production-ready command-line tool written in Rust that recursively discovers and combines text files from multiple directories into a single output file with enterprise-grade reliability.
+
+## ✨ Features
+
+- **🚀 Recursive file combination**: Combine files from multiple directories into a single output file.
+- **🎯 Flexible Filtering**: Filter files using glob patterns (e.g., `*.{txt,md}`, `src/**/*.rs`).
+- **⚡ Blazing Fast**: Utilizes parallel processing to combine files at high speed.
+- **📁 Directory Exclusion**: Ignore specific directories.
+- **🤖 Accurate Token Counting**: Accurately count tokens using `tiktoken-rs`.
+
+## Usage
+
+### Basic Examples
+
+```bash
+# Combine all .txt and .md files from a directory
+txt-combiner . -o combined.txt
+
+# Combine all .rs files in the src directory
+txt-combiner . -o rust_files.txt --patterns "src/**/*.rs"
+
+# Combine files from specific directories with headers
+txt-combiner dir1 dir2 -o combined_with_headers.txt --headers
+
+# Combine files and count tokens using a specific tokenizer
+txt-combiner . -o combined.txt --tokenizer r50k_base
+```
+
+### Command-Line Options
+
+#### Required Arguments
+- `<DIRECTORIES>...` - One or more source directories to scan
+
+#### Optional Arguments
+- `-o, --output <FILE>` - Output filename (default: "output.txt")
+- `-p, --patterns <PATTERNS>` - Glob patterns to search for (default: "**/*.{txt,md}")
+- `-t, --tokenizer <TOKENIZER>` - Tokenizer model to use for token counting (default: "p50k_base")
+- `--headers` - Add `--- filename ---` headers before each file's content

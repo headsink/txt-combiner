@@ -1,10 +1,10 @@
-use crate::cli::Args;
+use crate::cli::GlobalArgs;
 use crate::error::Result;
 use ignore::overrides::OverrideBuilder;
 use ignore::WalkBuilder;
 use std::path::PathBuf;
 
-pub fn find_files(args: &Args) -> Result<Vec<PathBuf>> {
+pub fn find_files(args: &GlobalArgs) -> Result<Vec<PathBuf>> {
     let mut files_to_process = Vec::new();
     for dir in &args.directories {
         let mut override_builder = OverrideBuilder::new(dir);
