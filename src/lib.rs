@@ -1,0 +1,100 @@
+pub mod cli;
+pub mod error;
+pub mod file_processing;
+pub mod output;
+
+use crate::cli::Args;
+use crate::error::{AppError, Result};
+use crate::file_processing::find_files;
+use crate::output::write_output;
+use indicatif::{ProgressBar, ProgressStyle};
+use log::{info, warn};
+use std::fs::read_to_string;
+use std::time::Instant;
+use tiktoken_rs::p50k_base;
+
+pub fn run(args: Args) -> Result<()> {
+    let start_time = Instant::now();
+    env_logger::init();
+
+    let files_to_process = find_files(&args)?;
+
+    let bar = if !args.silent {
+        let bar = ProgressBar::new(files_to_process.len() as u64);
+        bar.set_style(
+            ProgressStyle::default_bar()
+                .template(
+                    "{spinner:.green} [{elapsed_precise}] [{bar:40.cyan/blue}] {pos}/{len} ({percent}%) {msg}"
+                )
+                .unwrap()
+                .progress_chars("#+-"),
+        );
+        Some(bar)
+    } else {
+        None
+    };
+
+    let mut combined_content = String::new();
+    let mut files_combined = 0;
+    let mut total_tokens = 0;
+
+    let bpe = p50k_base().map_err(|_| AppError::Tokenizer)?;
+
+    for path in files_to_process {
+        if let Some(bar) = &bar {
+            bar.set_message(format!("Processing {}", path.display()));
+        }
+        match read_to_string(&path) {
+            Ok(content) => {
+                if args.headers {
+                    combined_content.push_str(&format!("---\na/{} ---\n", path.display()));
+                }
+                total_tokens += bpe.encode_with_special_tokens(&content).len();
+                combined_content.push_str(&content);
+                if !content.ends_with('\n') {
+                    combined_content.push('\n');
+                }
+                files_combined += 1;
+            }
+            Err(e) => {
+                warn!("Could not read file {}: {}", path.display(), e);
+            }
+        }
+        if let Some(bar) = &bar {
+            bar.inc(1);
+        }
+    }
+
+    if let Some(bar) = &bar {
+        bar.finish_with_message("Done\n");
+    }
+
+    write_output(&args.output, &combined_content, &args)?;
+
+    if !args.silent {
+        println!(
+            "Successfully combined {} files into {}.",
+            files_combined,
+            args.output.display()
+        );
+        let duration = start_time.elapsed();
+        println!("Total time taken: {:.2?}", duration);
+
+        if let Ok(metadata) = std::fs::metadata(&args.output) {
+            let file_size = metadata.len();
+            let file_size_kb = file_size as f64 / 1024.0;
+            let file_size_mb = file_size_kb / 1024.0;
+
+            if file_size_mb >= 1.0 {
+                println!("Output file size: {:.2} MB", file_size_mb);
+            } else {
+                println!("Output file size: {:.2} KB", file_size_kb);
+            }
+        } else {
+            eprintln!("Warning: Could not get output file size.");
+        }
+        println!("Total tokens: {}", total_tokens);
+    }
+
+    Ok(())
+}
