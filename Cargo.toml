@@ -18,7 +18,7 @@ tiktoken-rs = "0.7.0"
 log = "0.4.21"
 env_logger = "0.11.3"
 anyhow = "1.0.82"
-thiserror = "1.0.59"
+thiserror = "2.0.0"
 walkdir = "2.5.0"
 
 [dev-dependencies]
