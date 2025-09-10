@@ -14,11 +14,11 @@ clap = { version = "4.5.4", features = ["derive"] }
 indicatif = "0.18.0"
 rayon = "1.10.0"
 glob = "0.3.1"
-tiktoken-rs = "0.5.5"
+tiktoken-rs = "0.7.0"
 log = "0.4.21"
 env_logger = "0.11.3"
 anyhow = "1.0.82"
-thiserror = "1.0.59"
+thiserror = "2.0.0"
 walkdir = "2.5.0"
 chrono = { version = "0.4", features = ["serde"] }
 
