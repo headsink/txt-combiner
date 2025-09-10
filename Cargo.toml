@@ -20,6 +20,7 @@ env_logger = "0.11.3"
 anyhow = "1.0.82"
 thiserror = "1.0.59"
 walkdir = "2.5.0"
+chrono = { version = "0.4", features = ["serde"] }
 
 [dev-dependencies]
 assert_cmd = "2.0.14"
