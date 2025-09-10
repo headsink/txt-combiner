@@ -18,11 +18,7 @@ pub fn write_output_global(path: &Path, content: &str, args: &GlobalArgs) -> Res
     Ok(())
 }
 
-pub fn write_output_folder(
-    files: &[PathBuf],
-    output_path: &Path,
-    args: &FolderArgs,
-) -> Result<()> {
+pub fn write_output_folder(files: &[PathBuf], output_path: &Path, args: &FolderArgs) -> Result<()> {
     let file = File::create(output_path)?;
     let mut writer = BufWriter::new(file);
 
@@ -34,10 +30,10 @@ pub fn write_output_folder(
     let mut total_tokens = 0;
 
     for path in files {
-        match read_to_string(&path) {
+        match read_to_string(path) {
             Ok(content) => {
                 if args.headers {
-                    writeln!(writer, "--- a/{}" , path.display())?;
+                    writeln!(writer, "--- a/{}", path.display())?;
                 }
                 total_tokens += bpe.encode_with_special_tokens(&content).len();
                 writer.write_all(content.as_bytes())?;

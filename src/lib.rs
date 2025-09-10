@@ -11,11 +11,9 @@ use indicatif::{ProgressBar, ProgressStyle};
 use log::{info, warn};
 use std::collections::HashMap;
 use std::fs::read_to_string;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::time::Instant;
 use tiktoken_rs::p50k_base;
-use ignore::WalkBuilder;
-use ignore::overrides::OverrideBuilder;
 
 pub fn run(args: Args) -> Result<()> {
     match args.command {
@@ -26,9 +24,8 @@ pub fn run(args: Args) -> Result<()> {
 
 fn run_global(args: GlobalArgs) -> Result<()> {
     let start_time = Instant::now();
-    env_logger::init();
 
-    let files_to_process = find_files(&args)?;
+    let files_to_process = find_files(&args.directories, &args.patterns, &args.exclude)?;
 
     let bar = if !args.silent {
         let bar = ProgressBar::new(files_to_process.len() as u64);
@@ -58,7 +55,11 @@ fn run_global(args: GlobalArgs) -> Result<()> {
         match read_to_string(&path) {
             Ok(content) => {
                 if args.headers {
-                    combined_content.push_str(&format!("---\na/{} ---\n", path.display()));
+                    combined_content.push_str(&format!(
+                        "---\na/{}
+---",
+                        path.display()
+                    ));
                 }
                 total_tokens += bpe.encode_with_special_tokens(&content).len();
                 combined_content.push_str(&content);
@@ -86,7 +87,7 @@ fn run_global(args: GlobalArgs) -> Result<()> {
         println!(
             "Successfully combined {} files into {}.",
             files_combined,
-            args.output.display()
+            args.output.display(),
         );
         let duration = start_time.elapsed();
         println!("Total time taken: {:.2?}", duration);
@@ -102,7 +103,10 @@ fn run_global(args: GlobalArgs) -> Result<()> {
                 println!("Output file size: {:.2} KB", file_size_kb);
             }
         } else {
-            eprintln!("Warning: Could not get output file. I will try to continue.");
+            warn!(
+                "Could not get output file metadata for {}.",
+                args.output.display()
+            );
         }
         println!("Total tokens: {}", total_tokens);
     }
@@ -112,11 +116,10 @@ fn run_global(args: GlobalArgs) -> Result<()> {
 
 fn run_folder(args: FolderArgs) -> Result<()> {
     let start_time = Instant::now();
-    env_logger::init();
 
     let base_dir = &args.directory;
 
-    let files_to_process = find_files_in_folder(base_dir, &args)?;
+    let files_to_process = find_files(&[base_dir.clone()], &args.patterns, &args.exclude)?;
 
     let mut files_by_folder: HashMap<PathBuf, Vec<PathBuf>> = HashMap::new();
     for file in files_to_process {
@@ -134,11 +137,21 @@ fn run_folder(args: FolderArgs) -> Result<()> {
             .unwrap_or_default()
             .to_str()
             .unwrap_or_default();
-        let output_filename = format!("{}_{}.md", args.prefix.trim_end_matches(".md"), folder_name);
+        let prefix = args
+            .output
+            .file_stem()
+            .unwrap_or_default()
+            .to_str()
+            .unwrap_or_default();
+        let output_filename = format!("{}_{}.md", prefix, folder_name);
         let output_path = folder.join(&output_filename);
         write_output_folder(&files, &output_path, &args)?;
         if !args.silent {
-            info!("Combined {} files into {}", files.len(), output_path.display());
+            info!(
+                "Combined {} files into {}",
+                files.len(),
+                output_path.display()
+            );
         }
     }
 
@@ -149,19 +162,3 @@ fn run_folder(args: FolderArgs) -> Result<()> {
 
     Ok(())
 }
-
-fn find_files_in_folder(dir: &Path, args: &FolderArgs) -> Result<Vec<PathBuf>> {
-    let mut files_to_process = Vec::new();
-    let mut override_builder = OverrideBuilder::new(dir);
-    override_builder.add(&args.patterns)?;
-    let overrides = override_builder.build()?;
-    for result in WalkBuilder::new(dir).overrides(overrides).build() {
-        if let Ok(entry) = result {
-            if entry.file_type().map_or(false, |ft| ft.is_file()) {
-                files_to_process.push(entry.path().to_path_buf());
-            }
-        }
-    }
-    Ok(files_to_process)
-}
-

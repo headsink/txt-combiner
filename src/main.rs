@@ -1,6 +1,6 @@
 use clap::Parser;
-use txt_combiner::{run, cli::Args};
 use std::process;
+use txt_combiner::{cli::Args, run};
 
 fn main() {
     let args = Args::parse();

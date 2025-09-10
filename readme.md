@@ -35,8 +35,8 @@ txt-combiner global . -o combined.txt --tokenizer r50k_base
 Combines all files in each sub-directory into a separate output file in that same sub-directory.
 
 ```bash
-# Combine all .txt and .md files in each sub-directory into a summary.txt file
-txt-combiner folder . -o summary.txt
+# Combine all .txt and .md files in each sub-directory into a combined.txt file
+txt-combiner folder . -o combined.txt
 
 # Combine all .rs files in each sub-directory into a rust_files.txt file
 txt-combiner folder . -o rust_files.txt --patterns "src/**/*.rs"
@@ -54,7 +54,7 @@ txt-combiner folder . -o rust_files.txt --patterns "src/**/*.rs"
 - `-p, --patterns <PATTERNS>` - Glob patterns to search for (default: "**/*.{txt,md}")
 - `-t, --tokenizer <TOKENIZER>` - Tokenizer model to use for token counting (default: "p50k_base")
 - `--headers` - Add `--- filename ---` headers before each file's content
-- `--exclude <EXCLUDE>` - Directories to exclude
+- `-e, --exclude <EXCLUDE>` - Directories to exclude
 - `--license <LICENSE>` - Add a license header to the output file
 - `--silent` - Suppress the progress bar and other output
 
@@ -64,10 +64,10 @@ txt-combiner folder . -o rust_files.txt --patterns "src/**/*.rs"
 - `<DIRECTORY>` - The root directory to scan
 
 #### Optional Arguments
-- `-p, --prefix <PREFIX>` - The prefix for the output filename (default: "output"). The final filename will be `<prefix>_<foldername>.md`.
+- `-o, --output <FILE>` - Output filename (default: "summary.txt")
 - `-p, --patterns <PATTERNS>` - Glob patterns to search for (default: "**/*.{txt,md}")
 - `-t, --tokenizer <TOKENIZER>` - Tokenizer model to use for token counting (default: "p50k_base")
 - `--headers` - Add `--- filename ---` headers before each file's content
-- `--exclude <EXCLUDE>` - Directories to exclude
+- `-e, --exclude <EXCLUDE>` - Directories to exclude
 - `--license <LICENSE>` - Add a license header to the output file
 - `--silent` - Suppress the progress bar and other output

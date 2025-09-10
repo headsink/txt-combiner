@@ -12,7 +12,7 @@ This project is a command-line tool named "txt-combiner" written in Rust. Its pu
 
 The project solves the common problem of aggregating scattered text files. It provides a single, robust tool that can handle two separate user workflows:
 Global Combination: Creating one single, large output file from all relevant files in a directory tree. This is useful for creating code review files or large text corpuses.
-Per-Folder Combination: Creating multiple, smaller summary files, one inside each subfolder, with filenames based on a prefix and the folder name (e.g., `summary_chapter1.md`).
+Per-Folder Combination: Creating multiple, smaller combined files, one inside each subfolder, with filenames based on a prefix and the folder name (e.g., `combined_chapter1.md`).
 
 ### Key Features
 
@@ -23,9 +23,7 @@ Per-Folder Combination: Creating multiple, smaller summary files, one inside eac
       - `--silent`: For quiet operation, ideal for scripting.
 - **Robust Error Handling:** The application uses a custom error type (`AppError`) and avoids using `unwrap()`, making it more resilient to errors.
 - **Logging:** The application now uses the `log` crate for logging, providing better diagnostics for debugging.
-- **High-Performance Discovery:**
-      - The global mode uses the ignore crate for fast, parallel file discovery that respects .gitignore rules.
-      - The folder mode uses the walkdir crate for efficient directory traversal.
+- **High-Performance Discovery:** Both modes use the high-performance `ignore` crate for fast, parallel file discovery that respects `.gitignore` rules by default.
 - **Flexible Filtering:** Users can filter files by extension in both modes. The global mode also supports custom ignore files.
 - **Memory-Efficient:** All file combination is done using buffered streaming to handle large files without high memory consumption.
 - **User-Friendly Interface:** The CLI is built with clap, providing clear help messages, argument parsing, and validation.
